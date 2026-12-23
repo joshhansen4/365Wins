@@ -30,8 +30,8 @@ let win;
 function open() {
   win = new BrowserWindow({
     width: 1340, height: 860, minWidth: 420, minHeight: 560, show: false, title: '365Wins',
-    backgroundColor: '#3a271b', titleBarStyle: 'hidden',
-    titleBarOverlay: { color: 'rgba(0,0,0,0)', symbolColor: '#f0e4d6', height: 34 },
+    backgroundColor: '#cdc5ba', titleBarStyle: 'hidden',
+    titleBarOverlay: { color: 'rgba(0,0,0,0)', symbolColor: '#3b3630', height: 34 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true },
   });
   win.once('ready-to-show', () => win.show());

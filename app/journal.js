@@ -5,9 +5,9 @@ const root = document.documentElement, body = document.body;
 const book = $('.book'), writing = $('.writing'), list = $('.list'), marks = $('.marks'), tagBox = $('.tag'), find = $('.find'), card = $('.card'), pick = $('.pick');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-const COVERS = { 'Deep green': '#1f4642', Oxblood: '#5e1f28', 'Ink blue': '#243652', Saddle: '#8f5a30', Slate: '#3e4247', Plum: '#4d2b4a' };
-const FONTS = { Book: 'Alegreya', Clean: 'Figtree', Typewriter: 'Courier Prime', Script: 'Caveat', Print: 'Shantell' };
-const SCALE = { Caveat: 1.22, 'Courier Prime': .92, Figtree: .9, Shantell: .88 };
+const COVERS = { Sage: '#4f6457', Clay: '#a2604d', 'Dusk blue': '#4d6480', Charcoal: '#3a3d40', Ochre: '#a87d36', Mauve: '#775c70' };
+const FONTS = { Clean: 'Figtree', Book: 'Source Serif', Typewriter: 'Courier Prime', Script: 'Caveat', Print: 'Shantell' };
+const SCALE = { Caveat: 1.22, 'Courier Prime': .92, Figtree: .92, 'Source Serif': .92, Shantell: .88 };
 const TAB_COLORS = ['#a23e48', '#2f6690', '#4d7345', '#8a5a9e', '#a8631f', '#2b7a78', '#74583f', '#5a6478'];
 const FIRST_TAGS = ['Love', 'Spirit', 'Gratitude', 'Transformative'];
 const PROMPTS = ['What are you grateful for today?', 'What happened today that you want to remember?', 'Who made today better?', 'What did today teach you?', 'What small thing went right?', 'What has been on your mind?', 'Where did you notice something good?'];
@@ -288,7 +288,7 @@ addEventListener('focus', () => {
 });
 
 /* ---------- cover, writing style, size ---------- */
-let look = data.settings || { cover: COVERS['Deep green'], font: 'Alegreya', size: 21 };
+let look = data.settings || { cover: COVERS.Sage, font: 'Figtree', size: 21 };
 async function style() {
   const fs = Math.round(look.size * (SCALE[look.font] || 1)), lh = Math.round(look.size * 1.52), set = (k, v) => root.style.setProperty(k, v);
   set('--cover', look.cover); set('--font', `"${look.font}"`); set('--fs', fs + 'px'); set('--lh', lh + 'px'); set('--k', Math.max(1, SCALE[look.font] || 1));
