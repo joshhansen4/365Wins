@@ -27,6 +27,7 @@
         <div class="writing" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Journal entry"></div>
         <div class="list"></div>
       </div>
+      <footer class="past"><button class="ago" type="button"></button><button class="ask" type="button">Another question</button></footer>
       <footer class="foot">
         <span class="mine"></span><span class="adder"><input class="tag" type="text" maxlength="24" placeholder="Add a tag" aria-label="Add a tag" autocomplete="off" spellcheck="false"><span class="hints"></span></span>
       </footer>
@@ -42,11 +43,21 @@
     <label class="size"><span>Text size</span><input type="range" min="17" max="29" step="1"></label>
     <p class="sample" aria-hidden="true">Tonight we ate outside and nobody looked at a phone.</p>
     <button class="open" type="submit">Open journal</button>
-    <p class="copies"><button type="button" class="save">Save a backup</button><button type="button" class="restore">Restore a backup</button><input type="file" accept=".json" hidden></p>
+    <p class="copies"><button type="button" class="save">Save a backup</button><button type="button" class="restore">Restore a backup</button><button type="button" class="lock">Add a lock</button><button type="button" class="locknow" hidden>Lock now</button><input type="file" accept=".json" hidden></p>
     <p class="note" role="status"></p>
   </form>
+  <form class="card pass" hidden>
+    <h2></h2>
+    <p class="why"></p>
+    <input type="text" autocomplete="username" value="365Wins" hidden>
+    <label>Passphrase<input class="one" type="password" autocomplete="current-password"></label>
+    <label class="again">Type it again<input class="two" type="password" autocomplete="new-password"></label>
+    <button class="open" type="submit"></button>
+    <p class="copies"><button type="button" class="cancel">Cancel</button></p>
+    <p class="wrong" role="alert"></p>
+  </form>
 </main>
-<button class="close" type="button">Close journal</button>
+<div class="desk"><button class="close" type="button">Close journal</button><button class="nudge" type="button" hidden>Save a backup</button></div>
 <div class="marks" role="toolbar" aria-label="Text style" hidden><button type="button" data-c="bold" aria-label="Bold"><b>B</b></button><button type="button" data-c="underline" aria-label="Underline"><u>U</u></button></div>
 <script src="journal.js"></script>
 </body>

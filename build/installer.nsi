@@ -18,6 +18,9 @@ SetCompressor zlib
 !insertmacro MUI_LANGUAGE "English"
 
 Section
+  ; Ask a running copy to save and close before its files are replaced.
+  nsExec::Exec 'taskkill /IM "365Wins.exe"'
+  Sleep 2500
   SetOutPath "$INSTDIR"
   File /r /x locales "..\dist\365Wins-win32-x64\*.*"
   SetOutPath "$INSTDIR\locales"

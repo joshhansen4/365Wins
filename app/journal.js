@@ -17,20 +17,53 @@ const KEY = '365wins';
 const disk = window.desk || {
   load: () => localStorage.getItem(KEY),
   save: s => localStorage.setItem(KEY, s),
-  saveNow: s => localStorage.setItem(KEY, s),
+  backup: async (text, name) => {
+    const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+    return true;
+  },
 };
-let data = { settings: null, entries: {} };
-try { const raw = disk.load(); if (raw) data = tidy(JSON.parse(raw)); } catch (e) { console.error(e); }
-let timer, dirty = false;
+let data = { settings: null, entries: {}, backup: null };
+let sealed = null;   // the encrypted file, until the passphrase opens it
+let lock = null;     // { key, salt, rounds } while a locked journal is open
+try {
+  const raw = JSON.parse(disk.load() || 'null');
+  if (raw?.sealed) { sealed = raw; data.settings = tidy({ settings: raw.look }).settings; }
+  else if (raw) data = tidy(raw);
+} catch (e) { console.error(e); }
+
+/* Saves run one at a time, so an older copy can never land on top of a newer one. */
+let timer, dirty = false, saving = Promise.resolve(true);
 const save = () => { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 400); };
-async function flush(now) {
-  if (!dirty) return;
-  dirty = false; clearTimeout(timer);
-  try { await disk[now === true ? 'saveNow' : 'save'](JSON.stringify(data)); }
-  catch (e) { dirty = true; alertNote('Your journal could not be saved. Check that the disk is not full.'); }
+function flush() {
+  clearTimeout(timer);
+  return saving = saving.then(async () => {
+    if (!dirty || sealed) return true;
+    dirty = false;
+    try { await disk.save(await packed()); return true; }
+    catch (e) { console.error(e); dirty = true; alertNote('Your journal could not be saved. Check that the disk is not full.'); return false; }
+  });
 }
-addEventListener('pagehide', () => flush(true));
-addEventListener('beforeunload', () => flush(true));
+addEventListener('pagehide', flush);
+window.desk?.onClosing(flush);
+
+/* ---------- the lock: PBKDF2 turns the passphrase into an AES-256-GCM key ---------- */
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode(...u8.subarray(i, i + 32768)); return btoa(s); };
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function keyFrom(pass, salt, rounds) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
+  return { salt, rounds, key: await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(salt), iterations: rounds }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']) };
+}
+const newLock = pass => keyFrom(pass, b64(crypto.getRandomValues(new Uint8Array(16))), 600000);
+async function seal(text, l) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, l.key, new TextEncoder().encode(text)));
+  return JSON.stringify({ sealed: 1, look: data.settings, salt: l.salt, rounds: l.rounds, iv: b64(iv), body: b64(body) });
+}
+async function unseal(file, l) {
+  return tidy(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(file.iv) }, l.key, bytes(file.body)))));
+}
+const packed = async indent => lock ? seal(JSON.stringify(data), lock) : JSON.stringify(data, null, indent);
 
 /* Only text, line breaks, bold and underline ever reach the page. */
 function clean(html) {
@@ -49,7 +82,7 @@ function tidy(d) {
   for (const [k, e] of Object.entries(d?.entries || {}))
     if (/^\d{4}-\d\d-\d\d$/.test(k) && e) entries[k] = { html: clean(e.html || ''), tags: [...new Set((Array.isArray(e.tags) ? e.tags : []).map(t => String(t).slice(0, 24)))] };
   const s = d?.settings;
-  return { entries, settings: s && /^#[0-9a-f]{6}$/i.test(s.cover) && Object.values(FONTS).includes(s.font) ? { cover: s.cover, font: s.font, size: Math.min(29, Math.max(17, +s.size || 21)) } : null };
+  return { entries, backup: /^\d{4}-\d\d-\d\d$/.test(d?.backup) ? d.backup : null, settings: s && /^#[0-9a-f]{6}$/i.test(s.cover) && typeof s.font === 'string' ? { cover: s.cover, font: Object.values(FONTS).includes(s.font) ? s.font : 'Figtree', size: Math.min(29, Math.max(17, +s.size || 21)) } : null };
 }
 
 /* ---------- dates ---------- */
@@ -90,14 +123,32 @@ function draw() {
     $('.day').textContent = say(at.day, { weekday: 'long' });
     $('.date').textContent = say(at.day, { month: 'long', day: 'numeric', year: 'numeric' });
     writing.innerHTML = e ? e.html : '';
-    writing.dataset.prompt = PROMPTS[Math.round(dateOf(at.day) / 864e5) % PROMPTS.length];
+    drawPrompt();
     empty();
     drawTags();
   } else drawList();
-  drawTabs();
+  drawTabs(); drawPast(); nudge();
   slide();
 }
-const empty = () => writing.toggleAttribute('data-empty', !writing.textContent && writing.querySelectorAll('div,br,p').length < 2);
+const empty = () => { $('.ask').hidden = !writing.toggleAttribute('data-empty', !writing.textContent && writing.querySelectorAll('div,br,p').length < 2) || at.day !== now; };
+let asked = 0;
+const drawPrompt = () => { writing.dataset.prompt = PROMPTS[(Math.round(dateOf(at.day) / 864e5) + asked) % PROMPTS.length]; };
+$('.ask').onclick = () => { asked++; drawPrompt(); focusEnd(); };
+
+/* Today's page points back to one earlier day: the same date in a past year, or else a month or a week ago. */
+function drawPast() {
+  const has = d => { const e = data.entries[keyOf(d)]; return e && textOf(e.html) ? keyOf(d) : null; };
+  const back = (y, m, d) => { const x = dateOf(now), day = x.getDate(); x.setFullYear(x.getFullYear() - y, x.getMonth() - m, day - d); return !d && x.getDate() !== day ? null : has(x); };
+  let day = null, label = '';
+  for (let y = 1; y <= 60 && !day; y++) if (day = back(y, 0, 0)) label = y === 1 ? 'A year ago today' : `${y} years ago today`;
+  if (!day && (day = back(0, 1, 0))) label = 'A month ago';
+  if (!day && (day = back(0, 0, 7))) label = 'A week ago';
+  const b = $('.ago');
+  b.hidden = !day || at.day !== now;
+  if (!day) return;
+  b.textContent = `${label}: ${textOf(data.entries[day].html).slice(0, 120)}`;
+  b.onclick = () => go({ day, tag: null, page: 0 });
+}
 
 function drawList() {
   const q = find.value.trim().toLowerCase();
@@ -279,12 +330,13 @@ addEventListener('keydown', e => {
   if (body.classList.contains('closed')) return;
   if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); step(e.key === 'PageUp' ? -1 : 1); }
   else if (e.key === 'Escape' && at.tag !== null) goToday();
+  else if (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (at.tag === null) go({ ...at, tag: '', page: 0 }); find.focus(); }
 });
 /* Left open overnight, the book turns to the new day when you come back to it. */
 addEventListener('focus', () => {
   if (today() === now) return;
   const wasToday = at.day === now && at.tag === null; now = today();
-  if (wasToday) goToday(); else corners();
+  if (wasToday) goToday(); else draw();
 });
 
 /* ---------- cover, writing style, size ---------- */
@@ -336,41 +388,113 @@ card.addEventListener('input', e => {
 card.addEventListener('submit', e => { e.preventDefault(); data.settings = look; save(); openBook(); });
 function openBook() {
   body.classList.remove('closed', 'first');
-  book.inert = false; card.inert = true; $('.close').inert = false;
+  book.inert = false; card.inert = true; $('.desk').inert = false;
   if (at.tag === null) focusEnd();
 }
 function closeBook() {
   turning?.finish(); marks.hidden = true; $('.note').textContent = '';
   $('h2').textContent = data.settings ? 'Your journal' : 'Choose your journal';
+  $('.lock').textContent = lock ? 'Remove the lock' : 'Add a lock'; $('.locknow').hidden = !lock;
   fillCard(); body.classList.add('closed');
-  book.inert = true; card.inert = false; $('.close').inert = true;
+  book.inert = true; card.inert = false; $('.desk').inert = true;
 }
 $('.close').onclick = () => { closeBook(); flush(); $('.open').focus({ focusVisible: false }); };
 
 /* ---------- backups ---------- */
 function alertNote(t) { if (!body.classList.contains('closed')) closeBook(); $('.note').textContent = t; }
-$('.save').onclick = () => {
-  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' })), download: `365Wins ${today()}.json` });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
-};
+async function backUp() {
+  try { if (!await disk.backup(await packed(1), `365Wins ${today()}.json`)) return; }
+  catch (e) { return alertNote('The backup could not be saved there. Choose another folder.'); }
+  data.backup = today(); save(); nudge();
+  $('.note').textContent = lock ? 'Backup saved. It opens with your passphrase.' : 'Backup saved.';
+}
+$('.save').onclick = $('.nudge').onclick = backUp;
+/* After two weeks of writing without a backup, a quiet offer appears on the desk. */
+function nudge() {
+  const written = Object.keys(data.entries).sort(), since = data.backup || written[0];
+  $('.nudge').hidden = written.length < 3 || !since || (dateOf(now) - dateOf(since)) / 864e5 < 14;
+}
 const file = card.querySelector('[type=file]');
 $('.restore').onclick = () => file.click();
 file.onchange = async () => {
   try {
     const raw = JSON.parse(await file.files[0].text());
-    if (!raw || typeof raw.entries !== 'object') throw 0;
-    const got = tidy(raw).entries, fresh = Object.keys(got).filter(k => !data.entries[k]);
-    for (const k of fresh) data.entries[k] = got[k];
-    save(); draw();
-    $('.note').textContent = fresh.length ? `Restored ${fresh.length === 1 ? '1 day' : fresh.length + ' days'}. Days already in this journal were left alone.` : 'Every day in that backup is already here.';
+    if (raw?.sealed) {
+      const mine = lock && raw.salt === lock.salt && await unseal(raw, lock).catch(() => null);
+      if (mine) merge(mine.entries);
+      else ask({ title: 'Open this backup', why: 'Enter the passphrase the journal had when you saved it.', button: 'Restore', run: async p => {
+        const got = await unseal(raw, await keyFrom(p, raw.salt, raw.rounds)).catch(() => null);
+        if (!got) return WRONG;
+        merge(got.entries);
+      } });
+    } else if (raw && raw.entries && typeof raw.entries === 'object') merge(tidy(raw).entries);
+    else throw 0;
   } catch { $('.note').textContent = 'That file is not a 365Wins backup. Choose the .json file you saved earlier.'; }
   file.value = '';
 };
+
+function merge(got) {
+  const fresh = Object.keys(got).filter(k => !data.entries[k]);
+  for (const k of fresh) data.entries[k] = got[k];
+  save(); draw();
+  $('.note').textContent = fresh.length ? `Restored ${fresh.length === 1 ? '1 day' : fresh.length + ' days'}. Days already in this journal were left alone.` : 'Every day in that backup is already here.';
+}
+
+/* ---------- passphrase ---------- */
+const WRONG = 'That passphrase does not match. Try again.', pass = $('.pass'), one = $('.one'), two = $('.two');
+let asking = null;
+function ask(o) {
+  asking = o; pass.hidden = !o; card.hidden = !!o;
+  if (!o) return;
+  pass.querySelector('h2').textContent = o.title; $('.why').textContent = o.why || '';
+  pass.querySelector('.open').textContent = o.button; $('.again').hidden = !o.fresh; $('.cancel').parentNode.hidden = !!o.must;
+  one.autocomplete = o.fresh ? 'new-password' : 'current-password';
+  one.value = two.value = $('.wrong').textContent = ''; one.focus();
+}
+$('.cancel').onclick = () => ask(null);
+pass.addEventListener('submit', async e => {
+  e.preventDefault();
+  const o = asking, go = pass.querySelector('.open');
+  if (go.disabled) return;
+  if (o.fresh && one.value.length < 8) return void ($('.wrong').textContent = 'Use at least 8 characters. A few words together work well.');
+  if (o.fresh && one.value !== two.value) return void ($('.wrong').textContent = 'The two passphrases are different. Type them again.');
+  go.disabled = true;
+  const wrong = await o.run(one.value).catch(err => { console.error(err); return 'That did not work. Try again.'; });
+  go.disabled = false;
+  if (wrong) { $('.wrong').textContent = wrong; one.select(); one.focus(); } else ask(null);
+});
+$('.lock').onclick = () => lock
+  ? ask({ title: 'Remove the lock', why: 'Your journal will be stored on this computer without encryption.', button: 'Remove the lock', run: async p => {
+    const old = lock, probe = await seal('{}', lock);
+    if (!await unseal(JSON.parse(probe), await keyFrom(p, lock.salt, lock.rounds)).catch(() => null)) return WRONG;
+    lock = null; dirty = true;
+    if (!await flush()) { lock = old; return 'Your journal could not be saved, so the lock is still on.'; }
+    closeBook(); $('.note').textContent = 'The lock is off.';
+  } })
+  : ask({ title: 'Add a lock', why: 'Your entries will be encrypted. If you forget the passphrase, nobody can recover them, so write it down somewhere safe.', button: 'Lock my journal', fresh: true, run: async p => {
+    const l = await newLock(p), test = await unseal(JSON.parse(await seal(JSON.stringify(data), l)), l);
+    if (Object.keys(test.entries).length !== Object.keys(data.entries).length) return 'The lock could not be added. Your journal is unchanged.';
+    lock = l; dirty = true;
+    if (!await flush()) { lock = null; return 'Your journal could not be saved, so no lock was added.'; }
+    closeBook(); $('.note').textContent = 'Locked. It will ask for your passphrase when you open it, or after 5 minutes away. Backups you saved earlier are not encrypted.';
+  } });
+/* Locking reloads the page, so nothing you wrote is left in it. */
+const lockNow = async () => { if (lock && await flush()) location.reload(); };
+$('.locknow').onclick = lockNow;
+let touched = Date.now();
+for (const t of ['keydown', 'pointerdown', 'pointermove', 'wheel']) addEventListener(t, () => { if (Date.now() - touched < 3e5) touched = Date.now(); }, { passive: true, capture: true });
+setInterval(() => { if (lock && Date.now() - touched >= 3e5) lockNow(); }, 5000);
 
 /* ---------- open ---------- */
 (async () => {
   body.classList.toggle('first', !data.settings);
   closeBook(); draw(); await style();
-  if (data.settings) { at.page = 1e6; slide(); }
-  requestAnimationFrame(() => requestAnimationFrame(() => { body.classList.remove('still'); if (data.settings) openBook(); }));
+  const start = () => { at.page = 1e6; slide(); openBook(); };
+  if (sealed) ask({ title: 'Your journal is locked', button: 'Open journal', must: true, run: async p => {
+    const l = await keyFrom(p, sealed.salt, sealed.rounds), got = await unseal(sealed, l).catch(() => null);
+    if (!got) return WRONG;
+    data = got; lock = l; sealed = null; touched = Date.now(); look = data.settings || look;
+    draw(); start();
+  } });
+  requestAnimationFrame(() => requestAnimationFrame(() => { body.classList.remove('still'); if (data.settings && !sealed) start(); }));
 })();

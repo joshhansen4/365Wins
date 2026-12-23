@@ -25,6 +25,10 @@ jobs:
           Start-Process "dist\365Wins Setup.exe" -ArgumentList "/S" -Wait
           if (-not (Test-Path "$env:USERPROFILE\Desktop\365Wins.lnk")) { throw "No desktop shortcut" }
           node build/check.mjs "$env:LOCALAPPDATA\Programs\365Wins\365Wins.exe"
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Process "$env:LOCALAPPDATA\Programs\365Wins\365Wins.exe"; Start-Sleep 5
+          Start-Process "dist\365Wins Setup.exe" -ArgumentList "/S" -Wait
+          node build/check.mjs "$env:LOCALAPPDATA\Programs\365Wins\365Wins.exe" again
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: check, path: check.png, if-no-files-found: ignore }

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -21,10 +21,22 @@ function save(text) {
   const fd = fs.openSync(file + '.new', 'w');
   try { fs.writeFileSync(fd, text); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
   fs.renameSync(file + '.new', file);
+  /* When the lock is added or removed, the copy follows, so no readable entries are left behind. */
+  const sealed = f => { try { return !!JSON.parse(fs.readFileSync(f, 'utf8')).sealed; } catch { return null; } };
+  const locked = !!JSON.parse(text).sealed;
+  if (fs.existsSync(file + '.bak') && sealed(file + '.bak') !== locked) fs.copyFileSync(file, file + '.bak');
+  if (locked) for (const f of fs.readdirSync(path.dirname(file))) {
+    if (f.startsWith('journal.json.damaged-') && !sealed(path.join(path.dirname(file), f))) fs.rmSync(path.join(path.dirname(file), f));
+  }
 }
 ipcMain.on('load', e => { e.returnValue = load(); });
 ipcMain.handle('save', (e, text) => save(text));
-ipcMain.on('save-now', (e, text) => { try { save(text); e.returnValue = null; } catch (err) { e.returnValue = err.message; } });
+ipcMain.handle('backup', async (e, text, name) => {
+  const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), path.basename(name)), filters: [{ name: '365Wins backup', extensions: ['json'] }] });
+  if (canceled || !filePath) return false;
+  await fs.promises.writeFile(filePath, text);
+  return true;
+});
 
 let win;
 function open() {
@@ -35,7 +47,16 @@ function open() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true },
   });
   win.once('ready-to-show', () => win.show());
-  win.webContents.on('will-navigate', e => e.preventDefault());
+  /* Wait for the last words to be saved. If saving fails, stay open once so the message can be read. */
+  let leaving = false;
+  win.on('close', e => {
+    if (leaving) return;
+    e.preventDefault(); leaving = true;
+    win.webContents.send('closing');
+    setTimeout(() => { if (leaving && !win.isDestroyed()) win.destroy(); }, 4000).unref();
+  });
+  ipcMain.on('closed', (e, saved) => { if (saved) win.destroy(); else { leaving = false; win.warned ? win.destroy() : win.warned = true; } });
+  win.webContents.on('will-navigate', (e, url) => { if (url !== win.webContents.getURL()) e.preventDefault(); });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('context-menu', (e, p) => {
     const items = p.dictionarySuggestions.map(w => ({ label: w, click: () => win.webContents.replaceMisspelling(w) }));

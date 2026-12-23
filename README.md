@@ -7,7 +7,11 @@ A quiet daily journal for the desktop. It opens to today's page, ready to type.
 - Add tags at the foot of the page. Each tag gets a tab on the edge of the book that lists its entries. The entries stay where they are in the journal.
 - Turn pages with the corners or Page Up and Page Down. The ribbon returns to today. Click the day's name to go to any past date.
 
-Entries are stored only on your computer, in `%APPDATA%\365Wins\journal.json`, unencrypted. Uninstalling the app leaves that file in place.
+- Today's page can point back to a past entry: the same date in an earlier year, or a month or a week ago.
+
+Entries are stored only on your computer, in `%APPDATA%\365Wins\journal.json`. They are readable unless you choose **Add a lock** on the **Close journal** screen. The lock encrypts them with AES-256-GCM, using a key made from your passphrase (PBKDF2, 600,000 rounds). A forgotten passphrase cannot be recovered. The cover color, font and text size stay readable, so do backups you saved before adding the lock.
+
+**Save a backup** writes one file you choose, encrypted if the journal is locked. **Restore a backup** only adds days that are missing. Uninstalling the app leaves that file in place.
 
 ## Develop
 

@@ -83,6 +83,12 @@ h1{font-size:calc(var(--fs) * 1.75);line-height:1.25;font-weight:550;letter-spac
 .hints button{display:block;width:100%;text-align:left;padding:3px 14px}
 .hints button:is(:hover,.on){background:#eef0f1}
 
+.past{position:absolute;left:var(--side);bottom:14px;width:calc(50% - 2*var(--side));display:flex;gap:20px;color:var(--faint);font-size:max(calc(15px * var(--k)),calc(var(--fs) * .8));line-height:1.6;white-space:nowrap}
+.ago{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ask{flex:none}
+.past button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:.16em}
+.listing .past,.single .past,.closed .past{display:none}
+
 /* index tabs along the edge */
 .tabs{left:100%;top:30px;bottom:60px;display:flex;flex-direction:column;gap:5px;width:128px;overflow:hidden auto;scrollbar-width:none}
 .tabs button{flex:none;height:32px;max-width:124px;width:fit-content;min-width:60px;padding:0 9px 0 14px;border-radius:0 6px 6px 0;background:linear-gradient(90deg,rgba(0,0,0,.14),transparent 12px),color-mix(in srgb,var(--c) 26%,#fff);font-size:calc(14.5px * var(--k));font-weight:500;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:padding .15s}
@@ -123,8 +129,8 @@ h1{font-size:calc(var(--fs) * 1.75);line-height:1.25;font-weight:550;letter-spac
 .closed .book{translate:calc(var(--w) * -.25 - 237px) 0}
 .board.left,.edges.left,.paper.left,.heading,.clip,.corner.prev{transition:opacity .15s 1s}
 .closed :is(.board.left,.edges.left,.paper.left,.heading,.clip,.corner.prev){opacity:0;transition:opacity 0s}
-.tabs,.ribbon,.close{transition:opacity .3s .8s,height .2s}
-.closed :is(.tabs,.ribbon,.close){opacity:0;pointer-events:none;transition:opacity .2s}
+.tabs,.ribbon,.desk{transition:opacity .3s .8s,height .2s}
+.closed :is(.tabs,.ribbon,.desk){opacity:0;pointer-events:none;transition:opacity .2s}
 .still *,.still .book{transition:none!important}
 
 /* setup card, a loose sheet beside the book */
@@ -154,9 +160,16 @@ legend,.size span{color:var(--faint);font-size:calc(16px * var(--k));padding:0;m
 .copies{display:flex;gap:22px;margin:16px 0 0;font-size:calc(16px * var(--k));color:var(--faint)}
 .copies button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:.16em}
 .first .copies{display:none}
+.copies{flex-wrap:wrap;row-gap:6px}
+.pass p{margin:0 0 18px;line-height:1.45}
+.pass .copies{margin:16px 0 0}
+.pass label{display:block;margin-bottom:16px;color:var(--faint);font-size:calc(16px * var(--k))}
+.pass label input{display:block;width:100%;margin-top:4px;padding:5px 0;border-bottom:1px solid #b9bdc3;border-radius:0;color:var(--ink);font-family:Figtree,sans-serif;font-size:20px;user-select:text}
+.pass label input:focus{outline:0;border-bottom-color:#1b4e94}
+.pass .wrong{margin:14px 0 0;color:#a3312a}.pass .wrong:empty,.why:empty{display:none}
 .note{margin:8px 0 0;font-size:calc(16px * var(--k))}.note:empty{display:none}
-.close{position:fixed;left:22px;bottom:16px;color:#3b3630;font-size:calc(15px * var(--k))}
-.close:hover{text-decoration:underline;text-underline-offset:.2em}
+.desk{position:fixed;left:22px;bottom:16px;display:flex;gap:26px;color:#3b3630;font-size:calc(15px * var(--k))}
+.desk button:hover{text-decoration:underline;text-underline-offset:.2em}
 
 .marks{position:fixed;z-index:5;display:flex;background:var(--sheet);border-radius:8px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.14),0 6px 20px rgba(40,34,28,.2)}
 .marks button{width:40px;height:36px;font-size:19px}
