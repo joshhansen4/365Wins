@@ -7,7 +7,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "pack": "electron-packager . 365Wins --platform=win32 --arch=x64 --icon=build/icon.ico --out=dist --overwrite --asar --prune=true --ignore=^/dist --ignore=^/build",
+    "pack": "electron-packager . 365Wins --platform=win32 --arch=x64 --icon=build/icon.ico --out=dist --overwrite --asar --prune=true --ignore=\"^/(dist|build|\\.github)\"",
     "installer": "npm run pack && makensis build/installer.nsi"
   },
   "devDependencies": {

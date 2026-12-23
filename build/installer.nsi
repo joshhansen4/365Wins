@@ -19,7 +19,10 @@ SetCompressor zlib
 
 Section
   SetOutPath "$INSTDIR"
-  File /r "..\dist\365Wins-win32-x64\*.*"
+  File /r /x locales "..\dist\365Wins-win32-x64\*.*"
+  SetOutPath "$INSTDIR\locales"
+  File "..\dist\365Wins-win32-x64\locales\en-US.pak"
+  SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\365Wins.lnk" "$INSTDIR\365Wins.exe"
   CreateShortcut "$DESKTOP\365Wins.lnk" "$INSTDIR\365Wins.exe"
