@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>365Wins</title>
+<link rel="stylesheet" href="journal.css">
+</head>
+<body class="closed still">
+<div class="titlebar"></div>
+<main class="stage">
+  <div class="book">
+    <div class="board left"></div><div class="board right"></div>
+    <nav class="tabs" aria-label="Tags"></nav>
+    <button class="ribbon" type="button">Today</button>
+    <div class="edges left"></div><div class="edges right"></div>
+    <div class="spread">
+      <div class="paper left"></div><div class="paper right"></div>
+      <header class="heading">
+        <h1><button class="day" type="button" title="Go to a date"></button></h1>
+        <p class="date"></p>
+        <input class="pick" type="date" tabindex="-1" aria-label="Go to a date">
+      </header>
+      <input class="find" type="search" placeholder="Find a word" aria-label="Find a word in your journal">
+      <div class="clip">
+        <div class="writing" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Journal entry"></div>
+        <div class="list"></div>
+      </div>
+      <footer class="foot">
+        <span class="mine"></span><span class="adder"><input class="tag" type="text" maxlength="24" placeholder="Add a tag" aria-label="Add a tag" autocomplete="off" spellcheck="false"><span class="hints"></span></span>
+      </footer>
+    </div>
+    <button class="corner prev" type="button" aria-label="Previous page" title="Previous page"></button>
+    <button class="corner next" type="button" aria-label="Next page" title="Next page"></button>
+    <div class="cover" aria-hidden="true"><div class="front"><span>365</span></div><div class="inside"></div></div>
+  </div>
+  <form class="card" aria-label="Your journal">
+    <h2></h2>
+    <fieldset class="colors"><legend>Cover</legend></fieldset>
+    <fieldset class="fonts"><legend>Writing</legend></fieldset>
+    <label class="size"><span>Text size</span><input type="range" min="17" max="29" step="1"></label>
+    <p class="sample" aria-hidden="true">Tonight we ate outside and nobody looked at a phone.</p>
+    <button class="open" type="submit">Open journal</button>
+    <p class="copies"><button type="button" class="save">Save a backup</button><button type="button" class="restore">Restore a backup</button><input type="file" accept=".json" hidden></p>
+    <p class="note" role="status"></p>
+  </form>
+</main>
+<button class="close" type="button">Close journal</button>
+<div class="marks" role="toolbar" aria-label="Text style" hidden><button type="button" data-c="bold" aria-label="Bold"><b>B</b></button><button type="button" data-c="underline" aria-label="Underline"><u>U</u></button></div>
+<script src="journal.js"></script>
+</body>
+</html>

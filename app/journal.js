@@ -1,0 +1,376 @@
+'use strict';
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const root = document.documentElement, body = document.body;
+const book = $('.book'), writing = $('.writing'), list = $('.list'), marks = $('.marks'), tagBox = $('.tag'), find = $('.find'), card = $('.card'), pick = $('.pick');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+const COVERS = { 'Deep green': '#1f4642', Oxblood: '#5e1f28', 'Ink blue': '#243652', Saddle: '#8f5a30', Slate: '#3e4247', Plum: '#4d2b4a' };
+const FONTS = { Book: 'Alegreya', Clean: 'Figtree', Typewriter: 'Courier Prime', Script: 'Caveat', Print: 'Shantell' };
+const SCALE = { Caveat: 1.22, 'Courier Prime': .92, Figtree: .9, Shantell: .88 };
+const TAB_COLORS = ['#a23e48', '#2f6690', '#4d7345', '#8a5a9e', '#a8631f', '#2b7a78', '#74583f', '#5a6478'];
+const FIRST_TAGS = ['Love', 'Spirit', 'Gratitude', 'Transformative'];
+const PROMPTS = ['What are you grateful for today?', 'What happened today that you want to remember?', 'Who made today better?', 'What did today teach you?', 'What small thing went right?', 'What has been on your mind?', 'Where did you notice something good?'];
+
+/* ---------- storage: a file in the desktop app, localStorage in a browser ---------- */
+const KEY = '365wins';
+const disk = window.desk || {
+  load: () => localStorage.getItem(KEY),
+  save: s => localStorage.setItem(KEY, s),
+  saveNow: s => localStorage.setItem(KEY, s),
+};
+let data = { settings: null, entries: {} };
+try { const raw = disk.load(); if (raw) data = tidy(JSON.parse(raw)); } catch (e) { console.error(e); }
+let timer, dirty = false;
+const save = () => { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 400); };
+async function flush(now) {
+  if (!dirty) return;
+  dirty = false; clearTimeout(timer);
+  try { await disk[now === true ? 'saveNow' : 'save'](JSON.stringify(data)); }
+  catch (e) { dirty = true; alertNote('Your journal could not be saved. Check that the disk is not full.'); }
+}
+addEventListener('pagehide', () => flush(true));
+addEventListener('beforeunload', () => flush(true));
+
+/* Only text, line breaks, bold and underline ever reach the page. */
+function clean(html) {
+  const out = document.createElement('div');
+  (function walk(from, to) {
+    for (const n of from.childNodes) {
+      if (n.nodeType === 3) to.append(n.data);
+      else if (n.nodeType === 1 && /^(B|STRONG|U|BR|DIV|P)$/.test(n.tagName)) { const c = document.createElement(n.tagName); to.append(c); walk(n, c); }
+      else if (n.nodeType === 1 && !/^(SCRIPT|STYLE)$/.test(n.tagName)) walk(n, to);
+    }
+  })(new DOMParser().parseFromString(String(html), 'text/html').body, out);
+  return out.innerHTML;
+}
+function tidy(d) {
+  const entries = {};
+  for (const [k, e] of Object.entries(d?.entries || {}))
+    if (/^\d{4}-\d\d-\d\d$/.test(k) && e) entries[k] = { html: clean(e.html || ''), tags: [...new Set((Array.isArray(e.tags) ? e.tags : []).map(t => String(t).slice(0, 24)))] };
+  const s = d?.settings;
+  return { entries, settings: s && /^#[0-9a-f]{6}$/i.test(s.cover) && Object.values(FONTS).includes(s.font) ? { cover: s.cover, font: s.font, size: Math.min(29, Math.max(17, +s.size || 21)) } : null };
+}
+
+/* ---------- dates ---------- */
+const keyOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dateOf = k => new Date(k + 'T12:00');
+const today = () => keyOf(new Date());
+const say = (k, o) => dateOf(k).toLocaleDateString('en-US', o);
+const textOf = html => { const d = document.createElement('div'); d.innerHTML = html.replace(/<(div|p|br)/g, ' <$1'); return d.textContent.replace(/\s+/g, ' ').trim(); };
+
+/* ---------- where the book is open ---------- */
+let at = { day: today(), tag: null, page: 0 };      // tag: null = an entry, '' = contents, 'Love' = that tag
+let now = today(), pages = 2, turning = null;
+const flow = () => at.tag === null ? writing : list;
+const colStep = () => book.clientWidth / pages;
+const spreads = () => { const f = flow(), side = parseFloat(getComputedStyle(f).marginLeft); return Math.max(1, Math.ceil(Math.round((f.scrollWidth + 2 * side) / colStep()) / pages)); };
+const days = () => [...new Set([...Object.keys(data.entries), now, at.day])].sort();
+const allTags = () => { const seen = []; for (const k of Object.keys(data.entries).sort()) for (const t of data.entries[k].tags) if (!seen.includes(t)) seen.push(t); return seen; };
+const colorOf = t => TAB_COLORS[Math.max(0, allTags().indexOf(t)) % TAB_COLORS.length];
+
+function slide() {
+  at.page = Math.min(at.page, spreads() - 1);
+  flow().style.transform = at.page ? `translateX(${-at.page * book.clientWidth}px)` : '';
+  corners();
+}
+function corners() {
+  const ds = days(), i = ds.indexOf(at.day), entry = at.tag === null;
+  $('.prev').disabled = at.page === 0 && (!entry || i === 0);
+  $('.next').disabled = at.page >= spreads() - 1 && (!entry || i === ds.length - 1);
+  $('.ribbon').disabled = entry && at.day === now;
+}
+function draw() {
+  const entry = at.tag === null;
+  body.classList.toggle('listing', !entry);
+  $('.day').disabled = !entry;
+  marks.hidden = true;
+  if (entry) {
+    const e = data.entries[at.day];
+    $('.day').textContent = say(at.day, { weekday: 'long' });
+    $('.date').textContent = say(at.day, { month: 'long', day: 'numeric', year: 'numeric' });
+    writing.innerHTML = e ? e.html : '';
+    writing.dataset.prompt = PROMPTS[Math.round(dateOf(at.day) / 864e5) % PROMPTS.length];
+    empty();
+    drawTags();
+  } else drawList();
+  drawTabs();
+  slide();
+}
+const empty = () => writing.toggleAttribute('data-empty', !writing.textContent && writing.querySelectorAll('div,br,p').length < 2);
+
+function drawList() {
+  const q = find.value.trim().toLowerCase();
+  const keys = Object.keys(data.entries).sort().reverse().filter(k => {
+    const e = data.entries[k];
+    return (!at.tag || e.tags.includes(at.tag)) && (!q || textOf(e.html).toLowerCase().includes(q));
+  });
+  $('.day').textContent = at.tag || 'Contents';
+  $('.date').textContent = keys.length === 1 ? '1 entry' : `${keys.length} entries`;
+  list.replaceChildren();
+  let month = '';
+  for (const k of keys) {
+    const m = say(k, { month: 'long', year: 'numeric' });
+    if (m !== month) list.append(el('h3', { textContent: month = m }));
+    let t = textOf(data.entries[k].html);
+    const hit = q ? t.toLowerCase().indexOf(q) : -1;
+    if (hit > 24) t = '…' + t.slice(hit - 16);
+    list.append(el('button', { className: 'row', type: 'button', onclick: () => go({ day: k, tag: null, page: 0 }) },
+      el('time', { textContent: say(k, { weekday: 'short', day: 'numeric' }) }), el('span', { textContent: t.slice(0, 160) || 'Tagged, nothing written' })));
+  }
+  if (!keys.length) list.textContent = q ? `Nothing here mentions “${find.value.trim()}”.` : 'Entries you write will be listed here.';
+}
+function drawTabs() {
+  $('.tabs').replaceChildren(...['', ...allTags()].map(t => {
+    const b = el('button', { type: 'button', textContent: t || 'Contents', title: t || 'Contents', onclick: () => go({ ...at, tag: t, page: 0 }) });
+    b.style.setProperty('--c', t ? colorOf(t) : '#4a4038');
+    if (at.tag === t) b.setAttribute('aria-current', 'page');
+    return b;
+  }));
+  const n = Math.min(1, Object.keys(data.entries).length / 365);
+  root.style.setProperty('--written', 2 + 7 * n); root.style.setProperty('--unwritten', 9 - 7 * n);
+}
+function drawTags() {
+  const mine = data.entries[at.day]?.tags || [];
+  $('.mine').replaceChildren(...mine.map(t => {
+    const s = el('span', {}, el('button', { type: 'button', textContent: t, title: `Open ${t}`, onclick: () => go({ ...at, tag: t, page: 0 }) }),
+      el('button', { type: 'button', className: 'drop', textContent: '×', ariaLabel: `Remove ${t}`, onclick: () => setTags(mine.filter(x => x !== t)) }));
+    s.style.setProperty('--c', colorOf(t));
+    return s;
+  }));
+}
+
+/* ---------- turning pages ---------- */
+function snapshot() {
+  const c = $('.book > .spread').cloneNode(true);
+  c.inert = true; c.querySelector('.writing').contentEditable = 'false';
+  return c;
+}
+function half(cls, snap, right) {
+  const d = el('div', { className: cls }, snap);
+  snap.style.left = right && pages === 2 ? '-100%' : '0';
+  return d;
+}
+function turn(forward, change) {
+  turning?.finish();
+  if (still.matches || body.classList.contains('closed')) return change();
+  const old = snapshot(); change(); const next = snapshot();
+  const two = pages === 2, under = half('under', old, !forward), leaf = el('div', { className: 'leaf' });
+  if (two) {
+    under.style[forward ? 'left' : 'right'] = leaf.style[forward ? 'right' : 'left'] = 0;
+    leaf.append(half('face', old.cloneNode(true), forward), half('face back', next, !forward));
+    leaf.style.transformOrigin = forward ? '0 50%' : '100% 50%';
+  } else {
+    leaf.append(half('face', forward ? old : next, false), el('div', { className: 'face back' }));
+    leaf.style.transformOrigin = '0 50%'; leaf.style.left = under.style.left = 0;
+  }
+  if (two || !forward) $('.cover').before(under);
+  $('.cover').before(leaf);
+  const to = forward ? ['rotateY(0)', 'rotateY(-180deg)'] : two ? ['rotateY(0)', 'rotateY(180deg)'] : ['rotateY(-180deg)', 'rotateY(0)'];
+  const a = leaf.animate({ transform: to }, { duration: 750, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both' });
+  turning = a;
+  a.onfinish = () => { under.remove(); leaf.remove(); if (turning === a) turning = null; };
+}
+function go(to) {
+  if (to.tag === at.tag && (to.tag !== null || to.day === at.day) && to.page === at.page) return;
+  const forward = to.tag !== at.tag ? to.tag === null : to.tag !== null ? to.page >= at.page : to.day > at.day || (to.day === at.day && to.page > at.page);
+  if (to.tag !== at.tag) find.value = '';
+  turn(forward, () => { at = to; draw(); });
+  if (at.tag === null) focusEnd(); else document.activeElement?.blur();
+}
+function step(dir) {
+  const p = at.page + dir;
+  if (p >= 0 && p < spreads()) return turn(dir > 0, () => { at.page = p; slide(); });
+  if (at.tag !== null) return;
+  const ds = days(), day = ds[ds.indexOf(at.day) + dir];
+  if (day) go({ day, tag: null, page: dir > 0 ? 0 : 1e6 });
+}
+function focusEnd() {
+  writing.focus({ preventScroll: true });
+  const r = document.createRange(); r.selectNodeContents(writing); r.collapse(false);
+  const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+}
+
+/* ---------- writing ---------- */
+document.execCommand('defaultParagraphSeparator', false, 'div');
+function keep(html, tags) {
+  if (!tags.length && !textOf(html)) delete data.entries[at.day];
+  else data.entries[at.day] = { html, tags };
+  save();
+}
+writing.addEventListener('input', () => {
+  empty();
+  keep(writing.innerHTML, data.entries[at.day]?.tags || []);
+  follow(); corners();
+});
+writing.addEventListener('paste', e => {
+  e.preventDefault();
+  document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+});
+writing.addEventListener('drop', e => e.preventDefault());
+writing.addEventListener('beforeinput', e => { if (/^format(?!Bold|Underline)/.test(e.inputType)) e.preventDefault(); });
+
+/* Keep the page with the pen on it in view. */
+function follow() {
+  const s = getSelection();
+  if (at.tag !== null || !s.rangeCount || !writing.contains(s.focusNode)) return;
+  const r = document.createRange(); r.setStart(s.focusNode, s.focusOffset);
+  let box = [...r.getClientRects()].pop();
+  if (!box) { const n = s.focusNode.childNodes[s.focusOffset] || s.focusNode; if (n === writing) return; box = (n.nodeType === 1 ? n : n.parentNode).getBoundingClientRect(); }
+  const p = at.page + Math.floor((box.left - book.getBoundingClientRect().left + 2) / book.clientWidth);
+  if (p !== at.page && p >= 0) { at.page = p; slide(); }
+}
+document.addEventListener('selectionchange', () => {
+  const s = getSelection(), on = s.rangeCount && !s.isCollapsed && writing.contains(s.anchorNode) && writing.contains(s.focusNode) && at.tag === null;
+  if (document.activeElement === writing && s.isCollapsed) follow();
+  marks.hidden = !on;
+  if (!on) return;
+  const b = s.getRangeAt(0).getClientRects()[0];
+  if (!b) return void (marks.hidden = true);
+  marks.style.left = Math.max(8, Math.min(innerWidth - 90, b.left + b.width / 2 - 40)) + 'px';
+  marks.style.top = Math.max(8, b.top - 44) + 'px';
+  for (const m of marks.children) m.setAttribute('aria-pressed', document.queryCommandState(m.dataset.c));
+});
+marks.addEventListener('mousedown', e => e.preventDefault());
+marks.addEventListener('click', e => { const c = e.target.closest('button')?.dataset.c; if (c) document.execCommand(c); });
+
+/* ---------- tags ---------- */
+function setTags(tags) {
+  keep(data.entries[at.day]?.html || writing.innerHTML, tags);
+  drawTags(); drawTabs(); corners();
+}
+function addTag(name) {
+  name = name.trim().replace(/\s+/g, ' ');
+  if (!name) return;
+  name = [...allTags(), ...FIRST_TAGS].find(t => t.toLowerCase() === name.toLowerCase()) || name[0].toUpperCase() + name.slice(1);
+  const mine = data.entries[at.day]?.tags || [];
+  if (!mine.includes(name)) setTags([...mine, name]);
+  tagBox.value = ''; hint();
+}
+let picked = -1;
+function hint() {
+  const q = tagBox.value.trim().toLowerCase(), mine = data.entries[at.day]?.tags || [], known = allTags();
+  const names = [...known, ...FIRST_TAGS.filter(t => !known.includes(t) && known.length < 4)].filter(t => !mine.includes(t) && t.toLowerCase().startsWith(q)).slice(0, 7);
+  picked = -1;
+  $('.hints').replaceChildren(...names.map(t => el('button', { type: 'button', tabIndex: -1, textContent: t, onmousedown: e => { e.preventDefault(); addTag(t); } })));
+}
+tagBox.addEventListener('focus', hint);
+tagBox.addEventListener('input', hint);
+tagBox.addEventListener('blur', () => { tagBox.value = ''; });
+tagBox.addEventListener('keydown', e => {
+  const hs = [...$('.hints').children];
+  if (e.key === 'Enter') { e.preventDefault(); addTag(hs[picked]?.textContent || tagBox.value); }
+  else if (e.key === 'Escape') { e.stopPropagation(); focusEnd(); }
+  else if (/^Arrow(Up|Down)$/.test(e.key) && hs.length) {
+    e.preventDefault(); picked = (picked + (e.key === 'ArrowDown' ? 1 : -1) + hs.length) % hs.length;
+    hs.forEach((h, i) => h.classList.toggle('on', i === picked));
+  }
+});
+
+/* ---------- moving around ---------- */
+$('.prev').onclick = () => step(-1);
+$('.next').onclick = () => step(1);
+const goToday = () => { now = today(); go({ day: now, tag: null, page: at.day === now && at.tag === null ? at.page : 1e6 }); };
+$('.ribbon').onclick = goToday;
+$('.day').onclick = () => { pick.max = now; pick.value = at.day; pick.showPicker(); };
+pick.onchange = () => { if (pick.value && pick.value <= now) go({ day: pick.value, tag: null, page: 0 }); };
+find.addEventListener('input', () => { at.page = 0; drawList(); slide(); });
+addEventListener('keydown', e => {
+  if (body.classList.contains('closed')) return;
+  if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); step(e.key === 'PageUp' ? -1 : 1); }
+  else if (e.key === 'Escape' && at.tag !== null) goToday();
+});
+/* Left open overnight, the book turns to the new day when you come back to it. */
+addEventListener('focus', () => {
+  if (today() === now) return;
+  const wasToday = at.day === now && at.tag === null; now = today();
+  if (wasToday) goToday(); else corners();
+});
+
+/* ---------- cover, writing style, size ---------- */
+let look = data.settings || { cover: COVERS['Deep green'], font: 'Alegreya', size: 21 };
+async function style() {
+  const fs = Math.round(look.size * (SCALE[look.font] || 1)), lh = Math.round(look.size * 1.52), set = (k, v) => root.style.setProperty(k, v);
+  set('--cover', look.cover); set('--font', `"${look.font}"`); set('--fs', fs + 'px'); set('--lh', lh + 'px'); set('--k', Math.max(1, SCALE[look.font] || 1));
+  await Promise.all([document.fonts.load(`400 ${fs}px "${look.font}"`), document.fonts.load(`700 ${fs}px "${look.font}"`)]);
+  const c = document.createElement('canvas').getContext('2d'); c.font = `400 ${fs}px "${look.font}"`;
+  const m = c.measureText('x'), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
+  set('--rule', Math.round((lh - up - down) / 2 + up + fs * .16) + 'px');
+  fit();
+}
+function fit() {
+  pages = innerWidth < 900 ? 1 : 2;
+  body.classList.toggle('single', pages === 1);
+  const h = Math.min(innerHeight - 128, 940);
+  const w = pages === 2 ? Math.min(innerWidth - 250, h * 1.5) : Math.min(innerWidth - 66, h * .8);
+  const W = Math.floor(w / 2) * 2, H = Math.floor(Math.min(h, W / (pages === 2 ? 1.25 : .55))), lh = parseFloat(getComputedStyle(root).getPropertyValue('--lh'));
+  const top = Math.round(Math.max(66 + lh, H * .17)), set = (k, v) => root.style.setProperty(k, v);
+  set('--w', W + 'px'); set('--h', H + 'px'); set('--pages', pages); set('--top', top + 'px');
+  set('--side', Math.round(W / pages * .105) + 'px'); set('--lines', Math.max(3, Math.floor((H - top - 62) / lh)));
+  slide(); follow();
+}
+addEventListener('resize', fit);
+
+for (const [name, c] of Object.entries(COVERS)) {
+  const l = el('label', { title: name }, el('input', { type: 'radio', name: 'cover', value: c, ariaLabel: name }));
+  l.style.setProperty('--c', c); $('.colors').append(l);
+}
+const any = el('label', { className: 'any', title: 'Any color' }, el('input', { type: 'color', ariaLabel: 'Any color' }));
+$('.colors').append(any);
+for (const [name, f] of Object.entries(FONTS)) {
+  const l = el('label', {}, el('input', { type: 'radio', name: 'font', value: f }), name);
+  l.style.fontFamily = `"${f}"`; l.style.fontSize = 19.5 * (SCALE[f] || 1) + 'px'; $('.fonts').append(l);
+}
+function fillCard() {
+  for (const r of card.querySelectorAll('[type=radio]')) r.checked = r.value === look[r.name];
+  const own = !Object.values(COVERS).includes(look.cover);
+  any.classList.toggle('on', own); any.style.setProperty('--c', look.cover); any.firstChild.value = look.cover;
+  card.querySelector('[type=range]').value = look.size;
+}
+card.addEventListener('input', e => {
+  const t = e.target;
+  if (t.type === 'radio') look[t.name] = t.value; else if (t.type === 'color') look.cover = t.value; else if (t.type === 'range') look.size = +t.value; else return;
+  if (data.settings) save();
+  fillCard(); style();
+});
+card.addEventListener('submit', e => { e.preventDefault(); data.settings = look; save(); openBook(); });
+function openBook() {
+  body.classList.remove('closed', 'first');
+  book.inert = false; card.inert = true; $('.close').inert = false;
+  if (at.tag === null) focusEnd();
+}
+function closeBook() {
+  turning?.finish(); marks.hidden = true; $('.note').textContent = '';
+  $('h2').textContent = data.settings ? 'Your journal' : 'Choose your journal';
+  fillCard(); body.classList.add('closed');
+  book.inert = true; card.inert = false; $('.close').inert = true;
+}
+$('.close').onclick = () => { closeBook(); flush(); $('.open').focus({ focusVisible: false }); };
+
+/* ---------- backups ---------- */
+function alertNote(t) { if (!body.classList.contains('closed')) closeBook(); $('.note').textContent = t; }
+$('.save').onclick = () => {
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' })), download: `365Wins ${today()}.json` });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+};
+const file = card.querySelector('[type=file]');
+$('.restore').onclick = () => file.click();
+file.onchange = async () => {
+  try {
+    const raw = JSON.parse(await file.files[0].text());
+    if (!raw || typeof raw.entries !== 'object') throw 0;
+    const got = tidy(raw).entries, fresh = Object.keys(got).filter(k => !data.entries[k]);
+    for (const k of fresh) data.entries[k] = got[k];
+    save(); draw();
+    $('.note').textContent = fresh.length ? `Restored ${fresh.length === 1 ? '1 day' : fresh.length + ' days'}. Days already in this journal were left alone.` : 'Every day in that backup is already here.';
+  } catch { $('.note').textContent = 'That file is not a 365Wins backup. Choose the .json file you saved earlier.'; }
+  file.value = '';
+};
+
+/* ---------- open ---------- */
+(async () => {
+  body.classList.toggle('first', !data.settings);
+  closeBook(); draw(); await style();
+  if (data.settings) { at.page = 1e6; slide(); }
+  requestAnimationFrame(() => requestAnimationFrame(() => { body.classList.remove('still'); if (data.settings) openBook(); }));
+})();
