@@ -1,22 +1,21 @@
 # 365Wins
 
-A quiet daily journal for the desktop. It opens to today's page, ready to type.
+A quiet daily journal on the web. It opens to today's page, ready to type.
 
-- The first time it opens, you choose the cover color, writing style and text size. **Close journal** brings those choices back.
-- Select text for bold and underline, or press Ctrl+B and Ctrl+U.
-- Add tags at the foot of the page. Each tag gets a tab on the edge of the book that lists its entries. The entries stay where they are in the journal.
-- Turn pages with the corners or Page Up and Page Down. The ribbon returns to today. Click the day's name to go to any past date.
+It runs as a private page in Juice's Claude account. To change it, edit the files in `web/` and publish them to the same page. Entries are stored apart from the page, so a new version never replaces them.
 
-- Today's page can point back to a past entry: the same date in an earlier year, or a month or a week ago.
+## Files
 
-Entries are stored only on your computer, in `%APPDATA%\365Wins\journal.json`. They are readable unless you choose **Add a lock** on the **Close journal** screen. The lock encrypts them with AES-256-GCM, using a key made from your passphrase (PBKDF2, 600,000 rounds). A forgotten passphrase cannot be recovered. The cover color, font and text size stay readable, so do backups you saved before adding the lock.
+- `web/index.html`, `web/journal.css`, `web/journal.js`: the journal.
+- `web/store.js`: where entries are kept. Read the notes at the top before changing it.
+- `test/`: checks to run before publishing, with `node test/journal.test.js`. They need Playwright.
 
-**Save a backup** writes one file you choose, encrypted if the journal is locked. **Restore a backup** only adds days that are missing. Uninstalling the app leaves that file in place.
+## How entries are kept
 
-## Develop
+Each day is a separate document. A change is written to the browser first and removed from there once the online copy confirms it. The lock encrypts each day with AES-256-GCM, using a key made from the passphrase (PBKDF2, 600,000 rounds). Dates, cover, font and size stay readable. A forgotten passphrase cannot be recovered.
 
-`npm install`, then `npm start`. `app/index.html` also runs on its own in a browser, where it saves to local storage.
+## Coming from the desktop app
 
-`npm run installer` builds `dist/365Wins Setup.exe`. It needs [NSIS](https://nsis.sourceforge.io) on the path. The installer is not code signed.
+In the desktop app choose **Close journal**, then **Save a backup**. In the web version choose **Close journal**, then **Restore a backup**. The desktop app's code is in the git history, up to commit `6f13524`.
 
-Font licenses are in `app/assets/FONT-LICENSES.txt`.
+Font licenses are in `web/assets/FONT-LICENSES.txt`.
