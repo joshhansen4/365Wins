@@ -3,10 +3,10 @@
 
    Every change goes first into "waiting" in this browser, and leaves it only once the online copy has confirmed
    it. A reload, a new version of the page or a lost connection therefore cannot drop words that were typed.
-   With ONLINE off, "waiting" is simply where the journal lives.
+   (With ONLINE off, "waiting" is simply where the journal lives.)
 
    NEVER rename the paths, ids or fields below without converting what people have already saved. */
-const ONLINE = false;
+const ONLINE = true;
 const WAITING = '365wins-waiting';
 
 const store = (() => {

@@ -23,7 +23,7 @@ async function visitor(browser, { online, server = {}, state }) {
   }, online);
   const p = await ctx.newPage();
   p.on('pageerror', e => { failed++; console.log('FAIL page error:', e.message); });
-  if (online) await p.route('**/store.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(root, 'store.js'), 'utf8').replace('const ONLINE = false', 'const ONLINE = true') }));
+  await p.route('**/store.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(root, 'store.js'), 'utf8').replace(/const ONLINE = \w+/, `const ONLINE = ${online}`) }));
   await p.goto(`http://127.0.0.1:${port}/`); await wait(500);
   return { p, ctx, net, server };
 }
