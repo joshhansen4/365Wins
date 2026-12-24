@@ -9,7 +9,8 @@ A quiet daily journal for the desktop. It opens to today's page, ready to type.
 - **Add photos** puts photos in an entry, from Google Photos or from this computer. Click one to see it large, put it on the cover or remove it.
 - Select text for bold and underline, or press Ctrl+B and Ctrl+U.
 - Add tags at the foot of the page. Each tag gets a tab on the edge of the book that lists its entries. The entries stay where they are in the journal.
-- Turn pages with the corners or Page Up and Page Down. The ribbon returns to today. Click the day's name to go to any past date.
+- Turn pages with the corners or Page Up and Page Down. The ribbon returns to today. Click the date to go to any past day.
+- Click the blank line at the top of an entry to title it. Titles are what **Contents** and tag pages list.
 - Today's page can point back to a past entry: the same date in an earlier year, or a month or a week ago.
 
 Entries are stored only on your computer, in `%APPDATA%\365Wins\journal.json`, with photos beside it in `photos`. They are readable unless you choose **Add a lock** under **Customize your journal**. The lock encrypts entries and photos with AES-256-GCM, using a key made from your passphrase (PBKDF2, 600,000 rounds). A forgotten passphrase cannot be recovered. The cover color, font and text size stay readable, so do backups you saved before adding the lock.

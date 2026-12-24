@@ -104,7 +104,8 @@ function show(dir) {
 }
 ipcMain.on('started', () => {
   clearTimeout(waiting);
-  try { updater.started(showing); } catch (e) { console.error(e); }
+  if (!busy) try { updater.started(showing); }   // tidying up must not touch a download in progress
+  catch (e) { console.error(e); }
   look(0);
 });
 async function look(gap) {

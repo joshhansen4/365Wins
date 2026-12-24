@@ -76,6 +76,9 @@ if (process.argv[3] !== 'again') {
   await a.send('Input.insertText', { text: words }); await wait(50);
   await a.close(); a = await open(); await enter(a);
   must(await a.run(written) === words, 'words are there after reopening');
+  await a.run(`document.querySelector(\`.writing[data-day="\${now}"]\`).closest('.entry').querySelector('.headline').focus()`);
+  await a.send('Input.insertText', { text: 'A good day' });
+  must(await a.run(`data.entries[now].title + document.querySelectorAll('.day')[document.querySelectorAll('.day').length - 1].textContent`) === 'A good day' + await a.run(`dateOf(now).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })`), 'an entry takes a title, over its date');
   must(!await a.run(`desk.google.setup('{"web":{}}')`) && await a.run(`desk.google.setup('{"installed":{"client_id":"test.apps","client_secret":"x"}}')`), 'only the right Google file is accepted');
   await a.run(`document.querySelector(\`.writing[data-day="\${now}"]\`).closest('.entry').querySelector('.add').click()`);
   for (let i = 0; i < 40 && await a.run(inEntry) !== 2; i++) await wait(500);
@@ -100,7 +103,7 @@ if (process.argv[3] !== 'again') {
   await a.close(); a = await open(); must(!await a.run(`document.querySelector('.front .name').textContent`), 'and does not start');
   await wait(16000); await enter(a); must(await a.run(written) === words && await a.run(label) === 'Close journal', 'so the installed version opens, with the words kept');
 } else {
-  await enter(a); must(await a.run(written) === words && await a.run(inEntry) === 2, 'words and photos survive an update');
+  await enter(a); must(await a.run(written) === words && await a.run(inEntry) === 2 && await a.run(`data.entries[now].title`) === 'A good day', 'title, words and photos survive an update');
   await a.run(`document.querySelector('.close').click(); document.querySelector('.customize').click(); document.querySelector('.lock').click();
     document.querySelector('.one').value = document.querySelector('.two').value = 'river fog morning'; document.querySelector('.pass').requestSubmit()`);
   await wait(3000); await a.close();

@@ -1,5 +1,5 @@
 {
- "version": "2baff06651a0",
+ "version": "fc2ed7b23c4c",
  "files": {
   "assets/FONT-LICENSES.txt": "27d71b22b7891998afb899fb34a331dafeef02786837d6bc990960652d25e74c",
   "assets/caveat-latin-wght-normal.woff2": "891951df5e8b5b0f0bc760d31375405e795c666b5add70437de12d4a6482b33f",
@@ -13,7 +13,7 @@
   "assets/shantell-sans-latin-wght-normal.woff2": "f15631aba9746668ad895821c72db5825759fe0bddaa4da1e7ea33d0dc2d5477",
   "assets/source-serif-4-latin-wght-normal.woff2": "382475f38242c52d42a3e5ff8dc69b5d73f10d0d21e4550b5fe232984688779a",
   "index.html": "a2c9c6ed60b1d5623d1137d5919436a00b671c0b7023c568a239dc112f50123e",
-  "journal.css": "16518549881da648e3bb4e3c0678a906dca9fb37bfbe38a984cb2f5cec923663",
-  "journal.js": "913d9127c202095ad4a877c788e49397c37766c9135fcdec7ab35e9f39e19471"
+  "journal.css": "2ca2e1f4cdbcf8112a48ae4f8bfa3b2b926218534707d4224504e223c6f63673",
+  "journal.js": "cdea9b8c4b7fee4c4ef8d863b6b07de97bcc166bbbe3471e34b43aad0f00dc73"
  }
 }

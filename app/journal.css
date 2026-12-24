@@ -55,6 +55,11 @@ button{cursor:pointer}
 .folio.right{right:calc(var(--side) - 30px);flex-direction:row-reverse}
 .heading{position:absolute;left:var(--side);top:44px;height:calc(var(--top) - 44px - 12px);display:flex;flex-direction:column;justify-content:flex-end;width:calc(var(--pw) - 2*var(--side))}
 h1{flex:none;font-size:min(calc(var(--fs) * 1.7),44px);line-height:1.2;font-weight:550;letter-spacing:-.018em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.headline{display:block;width:100%;font:inherit;letter-spacing:inherit;line-height:1.2;height:calc(min(var(--fs) * 1.7,44px) * 1.2);border-radius:0;user-select:text;caret-color:#1b4e94;cursor:text;text-overflow:ellipsis}
+.headline:is(:focus,:focus-visible){outline:0}
+.headline::placeholder{color:#8d8982;opacity:1;font-weight:400;letter-spacing:-.03em}
+.headline:hover::placeholder{color:var(--faint)}
+.headline:focus::placeholder{color:#c6c2bb}
 .day:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
 .date{flex:none;white-space:nowrap;margin:0;font-size:min(calc(var(--fs) * .88),22px);line-height:1.35;color:var(--faint)}
 .pick{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}

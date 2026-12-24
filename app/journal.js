@@ -101,7 +101,7 @@ function tidy(d) {
     cover: /^#[0-9a-f]{6}$/i.test(s?.cover) ? s.cover : COVERS.Sage,
     font: Object.values(FONTS).includes(s?.font) ? s.font : 'Figtree', size: Math.min(29, Math.max(17, +s?.size || 21)) });
   for (const [k, e] of Object.entries(d?.entries || {}))
-    if (date.test(k) && e) entries[k] = { html: clean(e.html || ''), tags: [...new Set((Array.isArray(e.tags) ? e.tags : []).map(t => String(t).slice(0, 24)))] };
+    if (date.test(k) && e) entries[k] = { title: titleOf(e.title), html: clean(e.html || ''), tags: [...new Set((Array.isArray(e.tags) ? e.tags : []).map(t => String(t).slice(0, 24)))] };
   const journals = (Array.isArray(d?.journals) ? d.journals : []).filter(Boolean).map(j => ({
     id: PHOTO.test(j.id) ? j.id : newId(), name: String(j.name || '').slice(0, 40), began: date.test(j.began) ? j.began : '', ...looks(j),
     photo: PHOTO.test(j.photo) ? j.photo : null, bleed: !!j.bleed })).sort((a, b) => a.began < b.began ? -1 : 1);
@@ -109,6 +109,7 @@ function tidy(d) {
   journals[0].began = '';   // the first journal takes every day before the second one begins
   return { settings: looks(d?.settings), journals, entries, backup: date.test(d?.backup) ? d.backup : null };
 }
+function titleOf(t) { return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 60); }
 function newId() { return Array.from(crypto.getRandomValues(new Uint8Array(20)), b => 'abcdefghijklmnopqrstuvwxyz012345'[b & 31]).join(''); }
 
 /* ---------- dates ---------- */
@@ -184,6 +185,7 @@ function place() {
     for (const i of seen) {
       let v = views.get(i.day);
       if (!v) { views.set(i.day, v = i.day === TITLE ? titlePage() : i.day === END ? endNote() : view(i.day)); strip.append(v.el); }
+      if (v.title) fitTitle(v.title);
       v.el.style.left = (i.start - l) * PW + 'px';
       if (v.foot) v.foot.style.left = (Math.min(r, i.start + i.n - 1) - i.start) * PW + SIDE + 'px';
     }
@@ -194,7 +196,7 @@ function place() {
   }
   for (const side of [0, 1]) {
     const p = pages === 2 ? l + side : l, i = entry && plan.find(x => p >= x.start && p < x.start + x.n && x.day !== END);
-    folio[side].replaceChildren(...i ? [el('b', { textContent: p > LIMIT - 10 && p <= LIMIT ? `${p} of ${LIMIT}` : p }), ...p > i.start ? [el('span', { textContent: say(i.day, { weekday: 'long', month: 'long', day: 'numeric' }) })] : []] : []);
+    folio[side].replaceChildren(...i ? [el('b', { textContent: p > LIMIT - 10 && p <= LIMIT ? `${p} of ${LIMIT}` : p }), ...p > i.start ? [el('span', { textContent: data.entries[i.day]?.title || say(i.day, { weekday: 'long', month: 'long', day: 'numeric' }) })] : []] : []);
     paper[side].classList.toggle('plain', entry ? !i : at.tag === '' && p === 0 || at.tag === PHOTOS);
   }
   const last = plan.at(-1);
@@ -208,13 +210,17 @@ function view(day) {
   writing.dataset.day = day;
   writing.innerHTML = data.entries[day]?.html || ''; dress(writing);
   const pick = el('input', { type: 'date', className: 'pick', tabIndex: -1, ariaLabel: 'Go to a date' });
-  const name = el('button', { type: 'button', className: 'day', title: 'Go to a date', textContent: say(day, { weekday: 'long' }), onclick: () => { pick.max = now; pick.value = day; pick.showPicker(); } });
+  const title = el('input', { type: 'text', className: 'headline', maxLength: 60, placeholder: '_______', ariaLabel: 'Title', title: 'Title this entry', autocomplete: 'off', value: data.entries[day]?.title || '' });
+  title.addEventListener('focus', () => { at.day = day; });
+  title.addEventListener('input', () => { const e = data.entries[day]; keep(day, e?.html || '', e?.tags || [], titleOf(title.value)); fitTitle(title); place(); });
+  title.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); at.day = day; at.off = 0; place(); writing.focus({ preventScroll: true }); if (e.key === 'Enter' && item().n === 1) focusEnd(); } });
+  const date = el('button', { type: 'button', className: 'day', title: 'Go to a date', textContent: say(day, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }), onclick: () => { pick.max = now; pick.value = day; pick.showPicker(); } });
   pick.onchange = () => { if (pick.value && pick.value <= now) go({ day: pick.value }); };
   const mine = el('span', { className: 'mine' }), box = el('input', { type: 'text', className: 'tag', maxLength: 24, placeholder: 'Add a tag', ariaLabel: 'Add a tag', autocomplete: 'off', spellcheck: false }), hints = el('span', { className: 'hints' });
   const tags = el('div', { className: 'tags' }, mine, el('span', { className: 'adder' }, box, hints));
   if (disk.photos) tags.append(el('button', { type: 'button', className: 'add', textContent: 'Add photos', onmousedown: e => e.preventDefault(), onclick: () => addPhotos(v) }));
   const foot = el('footer', { className: 'foot' }, tags);
-  const v = { day, writing, foot, mine, box, hints, el: el('section', { className: 'entry' }, el('header', { className: 'heading' }, el('h1', {}, name), el('p', { className: 'date', textContent: say(day, { month: 'long', day: 'numeric', year: 'numeric' }) }), pick), writing, foot) };
+  const v = { day, title, writing, foot, mine, box, hints, el: el('section', { className: 'entry' }, el('header', { className: 'heading' }, el('h1', {}, title), el('p', { className: 'date' }, date), pick), writing, foot) };
   if (day === now) foot.append(pastNote(v));
   if (hasPhoto(writing.innerHTML)) writing.addEventListener('dragstart', e => e.preventDefault());
   writing.addEventListener('focus', () => { at.day = day; });
@@ -231,6 +237,8 @@ function view(day) {
   tagging(v); drawTags(v); empty(v);
   return v;
 }
+/* A long title gets smaller instead of running off the page. */
+function fitTitle(t) { t.style.fontSize = ''; const k = t.clientWidth / t.scrollWidth; if (k < 1) t.style.fontSize = Math.max(.5, k * .98) + 'em'; }
 let asked = 0;
 const promptFor = day => PROMPTS[(Math.round(dateOf(day) / 864e5) + asked) % PROMPTS.length];
 function empty(v) {
@@ -247,7 +255,7 @@ function pastNote(v) {
   if (!day && (day = back(0, 1, 0))) label = 'A month ago';
   if (!day && (day = back(0, 0, 7))) label = 'A week ago';
   v.ask = el('button', { type: 'button', className: 'ask', textContent: 'Another question', onclick: () => { asked++; empty(v); focusEnd(); } });
-  return el('div', { className: 'past' }, ...day ? [el('button', { type: 'button', className: 'ago', textContent: `${label}: ${textOf(data.entries[day].html).slice(0, 120)}`, onclick: () => go({ day }) })] : [], v.ask);
+  return el('div', { className: 'past' }, ...day ? [el('button', { type: 'button', className: 'ago', textContent: `${label}: ${data.entries[day].title || textOf(data.entries[day].html).slice(0, 120)}`, onclick: () => go({ day }) })] : [], v.ask);
 }
 function titlePage() {
   const j = cur(), days = daysIn(at.j);
@@ -283,7 +291,7 @@ function fillList(list, count, q) {
   const low = q.toLowerCase(), whole = at.tag === '' && !q, start = new Map(plan.map(i => [i.day, i.start]));
   const keys = Object.keys(data.entries).sort().reverse().filter(k => {
     const e = data.entries[k];
-    return at.tag === PHOTOS ? hasPhoto(e.html) : (!at.tag || e.tags.includes(at.tag)) && (!whole || bookOf(k) === at.j) && (!q || textOf(e.html).toLowerCase().includes(low));
+    return at.tag === PHOTOS ? hasPhoto(e.html) : (!at.tag || e.tags.includes(at.tag)) && (!whole || bookOf(k) === at.j) && (!q || `${e.title} ${textOf(e.html)}`.toLowerCase().includes(low));
   });
   const shown = at.tag === PHOTOS ? keys.reduce((n, k) => n + photosIn(k).length, 0) : keys.length, thing = at.tag === PHOTOS ? 'photo' : q ? 'match' : 'entry';
   const many = { photo: 'photos', match: 'matches', entry: 'entries' }[thing];
@@ -297,10 +305,11 @@ function fillList(list, count, q) {
     if (at.tag === PHOTOS) { list.append(...photosIn(k).map(p => print(p, k))); continue; }
     const e = data.entries[k];
     let t = textOf(e.html);
-    const hit = q ? t.toLowerCase().indexOf(low) : -1;
+    const hit = q ? t.toLowerCase().indexOf(low) : -1, named = e.title && (hit < 0 || e.title.toLowerCase().includes(low));
+    if (named) t = e.title; else
     if (hit > 24) t = '…' + t.slice(t.lastIndexOf(' ', hit - 8) + 1);
     const row = el('button', { className: 'row', type: 'button', onclick: () => go({ day: k }) },
-      el('time', { textContent: say(k, { weekday: 'short', day: 'numeric' }) }), el('span', { textContent: t.slice(0, 160) || (hasPhoto(e.html) ? 'Photos' : 'Tagged, nothing written') }));
+      el('time', { textContent: say(k, { weekday: 'short', day: 'numeric' }) }), el('span', { textContent: t.slice(0, 160) || (hasPhoto(e.html) ? 'Photos' : 'Nothing written yet') }));
     if (hasPhoto(e.html)) row.append(picture(photosIn(k)[0].id, 1));
     if (!other) row.append(el('b', { textContent: start.get(k) || '' }));
     list.append(row);
@@ -321,7 +330,7 @@ function finder() {
     for (const d of 'SMTWTFS') grid.append(el('i', { textContent: d }));
     for (let i = 1; i <= n; i++) {
       const k = `${m}-${String(i).padStart(2, '0')}`, e = data.entries[k];
-      const b = el('button', { type: 'button', textContent: i, disabled: k > now, className: (e ? 'wrote' : '') + (k === now ? ' now' : ''), ariaLabel: say(k, { month: 'long', day: 'numeric', year: 'numeric' }) + (e ? ', written' : ''), title: e ? textOf(e.html).slice(0, 90) : '', onclick: () => go({ day: k }) });
+      const b = el('button', { type: 'button', textContent: i, disabled: k > now, className: (e ? 'wrote' : '') + (k === now ? ' now' : ''), ariaLabel: say(k, { month: 'long', day: 'numeric', year: 'numeric' }) + (e ? ', written' : ''), title: e ? e.title || textOf(e.html).slice(0, 90) : '', onclick: () => go({ day: k }) });
       if (i === 1) b.style.gridColumnStart = lead + 1;
       grid.append(b);
     }
@@ -409,9 +418,9 @@ function focusEnd(reading) {
 
 /* ---------- writing ---------- */
 document.execCommand('defaultParagraphSeparator', false, 'div');
-function keep(day, html, tags) {
-  if (!tags.length && !textOf(html) && !hasPhoto(html)) { delete data.entries[day]; if (day !== now) visited.add(day); }
-  else data.entries[day] = { html, tags };
+function keep(day, html, tags, title = data.entries[day]?.title || '') {
+  if (!title && !tags.length && !textOf(html) && !hasPhoto(html)) { delete data.entries[day]; if (day !== now) visited.add(day); }
+  else data.entries[day] = { title, html, tags };
   save();
 }
 function changed(v) {
@@ -860,6 +869,8 @@ window.desk?.onUpdate?.(() => { $('.fresh').hidden = false; });
 $('.fresh').onclick = async () => { if (await flush()) window.desk.update(); };
 
 /* ---------- on the desk ---------- */
+/* The app is told it has started a little late on purpose. Versions 1.2 and 1.3 tidy old downloads at that moment,
+   and could delete one still arriving. It must come well within the 15 seconds the app waits. */
 (async () => {
   fit(); await style(); await document.fonts.load('400 40px Fraunces');
   $('.stage').inert = false;
@@ -871,5 +882,5 @@ $('.fresh').onclick = async () => { if (await flush()) window.desk.update(); };
     sealPhotos().then(() => disk.photos?.keep(usedPhotos())).catch(console.error);
   } });
   else { closeBook(); disk.photos?.keep(usedPhotos()).catch(console.error); }
-  requestAnimationFrame(() => requestAnimationFrame(() => { body.classList.remove('still'); window.desk?.started?.(); }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { body.classList.remove('still'); setTimeout(() => window.desk?.started?.(), 5000); }));
 })();
