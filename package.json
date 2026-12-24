@@ -1,0 +1,18 @@
+{
+  "name": "365wins",
+  "productName": "365Wins",
+  "version": "1.2.0",
+  "description": "A quiet daily journal",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "stamp": "node build/stamp.js",
+    "pack": "npm run stamp && electron-packager . 365Wins --platform=win32 --arch=x64 --icon=build/icon.ico --out=dist --overwrite --asar --prune=true --ignore=\"^/(dist|build|\\.github)\"",
+    "installer": "npm run pack && makensis build/installer.nsi"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "45.8.2"
+  }
+}

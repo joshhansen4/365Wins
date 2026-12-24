@@ -6,7 +6,6 @@
 @font-face{font-family:Courier Prime;src:url(assets/courier-prime-latin-700-normal.woff2);font-weight:700}
 
 :root{
-  color-scheme:light;
   --cover:#4f6457; --font:Figtree; --fs:19px; --lh:32px; --rule:24px;
   --w:1100px; --h:740px; --pages:2; --top:128px; --side:58px; --lines:16;
   --ink:#24272b; --faint:#6a6f76; --sheet:#fdfdfc; --line:#e6e8ea;
@@ -21,6 +20,7 @@ button,input{font:inherit;color:inherit;background:none;border:0;padding:0;margi
 button{cursor:pointer}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid #2d6cb5;outline-offset:3px;border-radius:2px}
+.titlebar{position:fixed;inset:0 0 auto;height:34px;-webkit-app-region:drag}
 
 /* the book */
 .stage{position:fixed;inset:0 0 18px;display:grid;place-items:center}
@@ -44,12 +44,10 @@ button{cursor:pointer}
 .paper.right{right:0;--g:90deg;border-radius:0 4px 4px 0;--s1:rgba(40,38,36,.15);--s2:rgba(40,38,36,.05);--s3:rgba(40,38,36,.012)}
 .heading{position:absolute;left:var(--side);top:calc(var(--top) - var(--lh) - 66px);height:calc(66px + var(--lh) - 14px);display:flex;flex-direction:column;justify-content:flex-end;width:calc(var(--w) / var(--pages) - 2*var(--side))}
 h1{font-size:calc(var(--fs) * 1.75);line-height:1.25;font-weight:550;letter-spacing:-.018em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day:not(:disabled):hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
 .day:disabled{cursor:default}
 .date{margin:0;font-size:calc(var(--fs) * .88);line-height:1.35;color:var(--faint)}
-.pick{position:absolute;left:0;bottom:0;width:12em;max-width:100%;height:100%;opacity:0;cursor:pointer}
-.pick::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
-.heading:has(.pick:hover) .day{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
-.heading:has(.pick:focus-visible){outline:2px solid #2d6cb5;outline-offset:3px;border-radius:2px}
+.pick{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .clip{position:absolute;left:0;right:0;top:var(--top);height:calc(var(--lh) * var(--lines));overflow:clip}
 .writing,.list{margin:0 var(--side);height:100%;font-size:var(--fs);line-height:var(--lh);columns:var(--pages);column-gap:calc(2 * var(--side));column-fill:auto;user-select:text;outline:0;overflow-wrap:anywhere;orphans:1;widows:1}
 .writing{cursor:text;caret-color:#1b4e94;font-weight:450}
@@ -161,10 +159,8 @@ legend,.size span{color:var(--faint);font-size:calc(16px * var(--k));padding:0;m
 .open:hover{filter:brightness(1.12)}
 .copies{display:flex;gap:22px;margin:16px 0 0;font-size:calc(16px * var(--k));color:var(--faint)}
 .copies button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:.16em}
-.first .copies button:not(.restore){display:none}
+.first .copies{display:none}
 .copies{flex-wrap:wrap;row-gap:6px}
-.waiting,.away p{line-height:1.45}.away p{margin:0 0 18px}
-.trouble{color:#8a2720}
 .pass p{margin:0 0 18px;line-height:1.45}
 .pass .copies{margin:16px 0 0}
 .pass label{display:block;margin-bottom:16px;color:var(--faint);font-size:calc(16px * var(--k))}

@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
 <title>365Wins</title>
-<meta name="claude:search" content="A private daily journal that looks like a cloth-covered book lying open on an oak desk. It opens to today's page, ready to type, with bold, underline, tags shown as tabs on the edge of the book, a contents page with word search, page turns, an optional passphrase lock, and backups. A diary or gratitude journal.">
 <link rel="stylesheet" href="journal.css">
 </head>
 <body class="closed still">
+<div class="titlebar"></div>
 <main class="stage">
   <div class="book">
     <div class="board left"></div><div class="board right"></div>
@@ -17,9 +18,9 @@
     <div class="spread">
       <div class="paper left"></div><div class="paper right"></div>
       <header class="heading">
-        <h1><button class="day" type="button"></button></h1>
+        <h1><button class="day" type="button" title="Go to a date"></button></h1>
         <p class="date"></p>
-        <input class="pick" type="date" title="Go to a date" aria-label="Go to a date">
+        <input class="pick" type="date" tabindex="-1" aria-label="Go to a date">
       </header>
       <input class="find" type="search" placeholder="Find a word" aria-label="Find a word in your journal">
       <div class="clip">
@@ -42,15 +43,9 @@
     <label class="size"><span>Text size</span><input type="range" min="17" max="29" step="1"></label>
     <p class="sample" aria-hidden="true">Tonight we ate outside and nobody looked at a phone.</p>
     <button class="open" type="submit">Open journal</button>
-    <p class="copies"><button type="button" class="save">Save a backup</button><button type="button" class="restore">Restore a backup</button><button type="button" class="lock">Add a lock</button><button type="button" class="locknow" hidden>Lock now</button><button type="button" class="install" hidden>Install as an app</button><input type="file" accept=".json" hidden></p>
+    <p class="copies"><button type="button" class="save">Save a backup</button><button type="button" class="restore">Restore a backup</button><button type="button" class="lock">Add a lock</button><button type="button" class="locknow" hidden>Lock now</button><input type="file" accept=".json" hidden></p>
     <p class="note" role="status"></p>
   </form>
-  <p class="card waiting" role="status" hidden>Opening your journal…</p>
-  <div class="card away" role="alert" hidden>
-    <h2>Your journal can’t be reached</h2>
-    <p>Nothing is lost. Check your internet connection and that you are signed in to Claude, then try again.</p>
-    <button class="open again-load" type="button">Try again</button>
-  </div>
   <form class="card pass" hidden>
     <h2></h2>
     <p class="why"></p>
@@ -62,9 +57,8 @@
     <p class="wrong" role="alert"></p>
   </form>
 </main>
-<div class="desk"><button class="close" type="button">Close journal</button><button class="nudge" type="button" hidden>Save a backup</button><span class="trouble" role="status" hidden>Your last words aren’t saved yet. Keep this page open.</span></div>
+<div class="desk"><button class="close" type="button">Close journal</button><button class="nudge" type="button" hidden>Save a backup</button><button class="fresh" type="button" hidden>Show the new version</button></div>
 <div class="marks" role="toolbar" aria-label="Text style" hidden><button type="button" data-c="bold" aria-label="Bold"><b>B</b></button><button type="button" data-c="underline" aria-label="Underline"><u>U</u></button></div>
-<script src="store.js"></script>
 <script src="journal.js"></script>
 </body>
 </html>

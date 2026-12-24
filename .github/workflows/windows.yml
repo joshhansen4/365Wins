@@ -1,0 +1,36 @@
+name: Windows installer
+on:
+  push:
+    paths: [app/**, build/**, main.js, preload.js, updater.js, package.json, package-lock.json, .github/workflows/windows.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          "${env:ProgramFiles(x86)}\NSIS" >> $env:GITHUB_PATH
+      - run: npm run installer
+      - name: Install it and use it
+        shell: pwsh
+        run: |
+          Start-Process "dist\365Wins Setup.exe" -ArgumentList "/S" -Wait
+          if (-not (Test-Path "$env:USERPROFILE\Desktop\365Wins.lnk")) { throw "No desktop shortcut" }
+          node build/check.mjs "$env:LOCALAPPDATA\Programs\365Wins\365Wins.exe"
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Process "$env:LOCALAPPDATA\Programs\365Wins\365Wins.exe"; Start-Sleep 5
+          Start-Process "dist\365Wins Setup.exe" -ArgumentList "/S" -Wait
+          node build/check.mjs "$env:LOCALAPPDATA\Programs\365Wins\365Wins.exe" again
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: check, path: check.png, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        with: { name: 365Wins, path: dist/365Wins Setup.exe, compression-level: 0, retention-days: 90 }
