@@ -1,7 +1,7 @@
 name: Windows installer
 on:
   push:
-    paths: [app/**, build/**, main.js, preload.js, updater.js, package.json, package-lock.json, .github/workflows/windows.yml]
+    paths: [app/**, build/**, main.js, preload.js, updater.js, google.js, package.json, package-lock.json, .github/workflows/windows.yml]
 permissions:
   contents: read
 jobs:

@@ -1,18 +1,19 @@
 {
- "version": "72b5db9899e8",
+ "version": "2baff06651a0",
  "files": {
-  "assets/FONT-LICENSES.txt": "6c93e8752f416c8fbd2d8c5a0c67978e85eda63ee2e3631711a48bc8010b5f97",
+  "assets/FONT-LICENSES.txt": "27d71b22b7891998afb899fb34a331dafeef02786837d6bc990960652d25e74c",
   "assets/caveat-latin-wght-normal.woff2": "891951df5e8b5b0f0bc760d31375405e795c666b5add70437de12d4a6482b33f",
   "assets/cloth.jpg": "2132e049ed682ca0c6873b007b9757d23b7b0f913aca8f604c507ec7068222b0",
   "assets/courier-prime-latin-400-normal.woff2": "f09844e1f4fe9e67df2cc77474519e68756d559b4648278b9dd4f03c8ac9c31f",
   "assets/courier-prime-latin-700-normal.woff2": "5c7ae1cc9aae183453565c836b74a1b988f5f2e52b65098decb909b3930957ec",
   "assets/desk.jpg": "3c26bd7e5d58177b7b440ca8d92e6362ebb46645551d5d03d367ce2e5397e158",
   "assets/figtree-latin-wght-normal.woff2": "4ba7d3d096695818fe0686be4f1e82c6b05134e18a22260336130335027462dd",
+  "assets/fraunces-latin-opsz-normal.woff2": "460720442a1e802a99354e83b86bb39c1aef13bf3ccf421affa5cfcd34a302ae",
   "assets/paper.jpg": "ac915025150721b57bd43350ee50e74ac1da98ff2e56e12990cb678d07c7e2fa",
   "assets/shantell-sans-latin-wght-normal.woff2": "f15631aba9746668ad895821c72db5825759fe0bddaa4da1e7ea33d0dc2d5477",
   "assets/source-serif-4-latin-wght-normal.woff2": "382475f38242c52d42a3e5ff8dc69b5d73f10d0d21e4550b5fe232984688779a",
-  "index.html": "4e2cadf967d66d31d1dab3dfa972ac9b973da51fb54906c426dd5fe591527edb",
-  "journal.css": "b5fd7162ee77aa289bf566772c132f8ce5cb6e37772b75666c2e073915c730fa",
-  "journal.js": "af2f59a952fd7743c21915c8123b9268091bb696c50e8fbed39caaa159e958fc"
+  "index.html": "a2c9c6ed60b1d5623d1137d5919436a00b671c0b7023c568a239dc112f50123e",
+  "journal.css": "16518549881da648e3bb4e3c0678a906dca9fb37bfbe38a984cb2f5cec923663",
+  "journal.js": "913d9127c202095ad4a877c788e49397c37766c9135fcdec7ab35e9f39e19471"
  }
 }

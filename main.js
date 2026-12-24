@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const google = require('./google');
 const updater = require('./updater');
 
 app.setAppUserModelId('com.365wins.journal');
@@ -10,9 +11,11 @@ if (!app.requestSingleInstanceLock()) app.quit();
    and a copy from the last time it opened cleanly is kept beside it. */
 const file = path.join(app.getPath('userData'), 'journal.json');
 const read = f => { const s = fs.readFileSync(f, 'utf8'); JSON.parse(s); return s; };
+let whole = false;   // the journal itself opened, not an older copy of it
 function load() {
+  whole = false;
   if (!fs.existsSync(file) && !fs.existsSync(file + '.bak')) return null;
-  try { const text = read(file); fs.copyFileSync(file, file + '.bak'); return text; } catch {
+  try { const text = read(file); fs.copyFileSync(file, file + '.bak'); whole = true; return text; } catch {
     if (fs.existsSync(file)) fs.copyFileSync(file, `${file}.damaged-${Date.now()}`);
     try { return read(file + '.bak'); } catch { return null; }
   }
@@ -38,6 +41,26 @@ ipcMain.handle('backup', async (e, text, name) => {
   await fs.promises.writeFile(filePath, text);
   return true;
 });
+
+/* Photos are separate files beside the journal. The pages encrypt them before they get here when there is a lock. */
+const shelf = path.join(app.getPath('userData'), 'photos');
+const photo = id => { if (!/^[a-z0-9]{20}$/.test(id)) throw new Error('Not a photo'); return path.join(shelf, id); };
+const photos = () => { try { return fs.readdirSync(shelf).filter(f => /^[a-z0-9]{20}$/.test(f)); } catch { return []; } };
+ipcMain.handle('photo-list', photos);
+ipcMain.handle('photo-read', (e, id) => fs.promises.readFile(photo(id)).catch(() => null));
+ipcMain.handle('photo-write', async (e, id, bytes) => {
+  const to = photo(id);
+  await fs.promises.mkdir(shelf, { recursive: true });
+  const f = await fs.promises.open(to + '.new', 'w');
+  try { await f.writeFile(bytes); await f.sync(); } finally { await f.close(); }
+  await fs.promises.rename(to + '.new', to);
+});
+/* When the journal opens, photos that were taken out of it are deleted. Never when it had to open from an older copy. */
+ipcMain.handle('photo-keep', (e, ids) => { if (whole) for (const id of photos()) if (!ids.includes(id)) fs.rmSync(photo(id), { force: true }); });
+ipcMain.handle('google-ready', google.ready);
+ipcMain.handle('google-setup', (e, text) => google.setup(text));
+ipcMain.handle('google-pick', async (e, max) => { const got = await google.pick(max); if (!win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } return got; });
+ipcMain.on('google-cancel', google.cancel);
 
 let win;
 function open() {

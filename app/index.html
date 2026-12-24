@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
 <title>365Wins</title>
 <link rel="stylesheet" href="journal.css">
 </head>
 <body class="closed still">
 <div class="titlebar"></div>
-<main class="stage">
+<main class="stage" inert>
   <div class="book">
     <div class="board left"></div><div class="board right"></div>
     <nav class="tabs" aria-label="Tags"></nav>
@@ -17,48 +17,54 @@
     <div class="edges left"></div><div class="edges right"></div>
     <div class="spread">
       <div class="paper left"></div><div class="paper right"></div>
-      <header class="heading">
-        <h1><button class="day" type="button" title="Go to a date"></button></h1>
-        <p class="date"></p>
-        <input class="pick" type="date" tabindex="-1" aria-label="Go to a date">
-      </header>
-      <input class="find" type="search" placeholder="Find a word" aria-label="Find a word in your journal">
-      <div class="clip">
-        <div class="writing" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Journal entry"></div>
-        <div class="list"></div>
-      </div>
-      <footer class="past"><button class="ago" type="button"></button><button class="ask" type="button">Another question</button></footer>
-      <footer class="foot">
-        <span class="mine"></span><span class="adder"><input class="tag" type="text" maxlength="24" placeholder="Add a tag" aria-label="Add a tag" autocomplete="off" spellcheck="false"><span class="hints"></span></span>
-      </footer>
+      <div class="pages"></div>
+      <div class="folio left"></div><div class="folio right"></div>
     </div>
     <button class="corner prev" type="button" aria-label="Previous page" title="Previous page"></button>
     <button class="corner next" type="button" aria-label="Next page" title="Next page"></button>
-    <div class="cover" aria-hidden="true"><div class="front"><span>365</span></div><div class="inside"></div></div>
+    <div class="cover"><button class="front" type="button"><span class="cloth"></span><img class="plate" alt="" hidden><span class="name"></span><span class="years"></span></button><div class="inside"></div></div>
   </div>
-  <form class="card" aria-label="Your journal">
-    <h2></h2>
-    <fieldset class="colors"><legend>Cover</legend></fieldset>
+  <div class="under-cover">
+    <form class="naming"><input type="text" maxlength="40" placeholder="Name this journal" aria-label="Name this journal" autocomplete="off" spellcheck="false"></form>
+    <p><button class="begin" type="button">Open journal</button><button class="customize" type="button">Customize your journal</button></p>
+    <p class="said" role="status"></p>
+  </div>
+  <aside class="shelf" aria-label="Your other journals"></aside>
+  <form class="card custom" aria-label="Customize your journal" hidden>
+    <h2>Customize your journal</h2>
+    <label class="title">Name<input type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+    <div class="photo"><h3>Cover photo</h3><p><button type="button" class="choose">Choose a photo</button><button type="button" class="bleed"></button><button type="button" class="bare">Remove it</button></p></div>
+    <fieldset class="colors"><legend>Cloth</legend></fieldset>
     <fieldset class="fonts"><legend>Writing</legend></fieldset>
     <label class="size"><span>Text size</span><input type="range" min="17" max="29" step="1"></label>
+    <p class="settled">Writing and text size are settled for this journal, so its page numbers stay put. You can change them in the next one.</p>
     <p class="sample" aria-hidden="true">Tonight we ate outside and nobody looked at a phone.</p>
-    <button class="open" type="submit">Open journal</button>
-    <p class="copies"><button type="button" class="save">Save a backup</button><button type="button" class="restore">Restore a backup</button><button type="button" class="lock">Add a lock</button><button type="button" class="locknow" hidden>Lock now</button><input type="file" accept=".json" hidden></p>
+    <button class="done" type="submit">Done</button>
+    <p class="copies"><button type="button" class="another">Start a new journal</button><button type="button" class="save">Save a backup</button><button type="button" class="restore">Restore a backup</button><button type="button" class="lock">Add a lock</button><button type="button" class="locknow" hidden>Lock now</button><input type="file" accept=".json" hidden></p>
     <p class="note" role="status"></p>
   </form>
   <form class="card pass" hidden>
     <h2></h2>
     <p class="why"></p>
     <input type="text" autocomplete="username" value="365Wins" hidden>
-    <label>Passphrase<input class="one" type="password" autocomplete="current-password"></label>
+    <label><span class="what"></span><input class="one" type="password" autocomplete="current-password"></label>
     <label class="again">Type it again<input class="two" type="password" autocomplete="new-password"></label>
-    <button class="open" type="submit"></button>
+    <button class="done" type="submit"></button>
     <p class="copies"><button type="button" class="cancel">Cancel</button></p>
     <p class="wrong" role="alert"></p>
   </form>
 </main>
 <div class="desk"><button class="close" type="button">Close journal</button><button class="nudge" type="button" hidden>Save a backup</button><button class="fresh" type="button" hidden>Show the new version</button></div>
 <div class="marks" role="toolbar" aria-label="Text style" hidden><button type="button" data-c="bold" aria-label="Bold"><b>B</b></button><button type="button" data-c="underline" aria-label="Underline"><u>U</u></button></div>
+<dialog class="sheet" aria-labelledby="sheet-title">
+  <h2 id="sheet-title"></h2>
+  <p class="tell"></p>
+  <button class="done file" type="button">Choose the file</button>
+  <p class="copies"><button type="button" class="local">Use a photo on this computer</button><button type="button" class="stop">Cancel</button></p>
+  <p class="wrong" role="alert"></p>
+  <input class="json" type="file" accept=".json" hidden><input class="image" type="file" accept="image/*" hidden>
+</dialog>
+<dialog class="viewer" aria-label="Photo"><img alt=""><p><button type="button" class="tocover">Put it on the cover</button><button type="button" class="takeout">Remove from this entry</button><button type="button" class="shut">Close</button></p></dialog>
 <script src="journal.js"></script>
 </body>
 </html>
